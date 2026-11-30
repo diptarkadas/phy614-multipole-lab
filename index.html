@@ -1,0 +1,1251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spinning Multipole Lab</title>
+<meta name="description" content="Build a nuclear shape from Y_l0 weights, watch it radiate, and invert the real 152Dy superdeformed-band data back into a shape.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:ital,wght@0,600;1,500&display=swap">
+<style>
+html, body { margin: 0; }
+[hidden] { display: none !important; }
+img { max-width: 100%; }
+.ai-note { font-size: 13px; color: var(--muted); border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 8px 12px; max-width: 78ch; }
+.fig-ai { font-size: 12px; color: var(--faint); }
+:root {
+  --bg: #f2f4f3;
+  --panel: #ffffff;
+  --panel-2: #f7f8f7;
+  --ink: #13202b;
+  --muted: #56636e;
+  --faint: #8a969f;
+  --line: #d8dedf;
+  --accent: #0f766e;
+  --accent-ink: #ffffff;
+  --accent-soft: #e2f1ef;
+  --title: #17324d;
+  --pinch: #1c5cab;
+  --pinch-2: #86b6ef;
+  --dev-0: #e9e7e1;
+  --bulge-2: #f3b08f;
+  --bulge: #d9541f;
+  --div-neg: #1c5cab;
+  --div-pos: #b8302f;
+  --canvas-bg: #f7f7f5;
+  --s1: #2a78d6;
+  --s2: #eb6834;
+  --s3: #1baf7a;
+  --focus: #0f766e;
+  --shadow: 0 1px 2px rgba(19, 32, 43, 0.06), 0 8px 24px rgba(19, 32, 43, 0.05);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0d1318;
+    --panel: #141c23;
+    --panel-2: #18222a;
+    --ink: #e7edf0;
+    --muted: #9eabb5;
+    --faint: #6f7d88;
+    --line: #26323c;
+    --accent: #3cb4a6;
+    --accent-ink: #062320;
+    --accent-soft: #15302d;
+    --title: #b9d4ec;
+    --dev-0: #c9c6bd;
+    --canvas-bg: #111920;
+    --div-neg: #3f86e0;
+    --div-pos: #e0605e;
+    --s1: #3987e5;
+    --s2: #d95926;
+    --s3: #199e70;
+    --focus: #3cb4a6;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d1318;
+  --panel: #141c23;
+  --panel-2: #18222a;
+  --ink: #e7edf0;
+  --muted: #9eabb5;
+  --faint: #6f7d88;
+  --line: #26323c;
+  --accent: #3cb4a6;
+  --accent-ink: #062320;
+  --accent-soft: #15302d;
+  --title: #b9d4ec;
+  --dev-0: #c9c6bd;
+  --canvas-bg: #111920;
+  --div-neg: #3f86e0;
+  --div-pos: #e0605e;
+  --s1: #3987e5;
+  --s2: #d95926;
+  --s3: #199e70;
+  --focus: #3cb4a6;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 15px/1.55 "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  padding-inline: 16px;
+  padding-block: 28px 56px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+h1, h2 { font-family: "Spectral", Georgia, "Times New Roman", serif; font-weight: 600; color: var(--title); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(30px, 4.2vw, 44px); line-height: 1.08; letter-spacing: -0.01em; }
+h2 { font-size: clamp(22px, 2.6vw, 28px); line-height: 1.15; }
+h3 { font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0; }
+p { margin: 0; }
+.mono, .num { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace; }
+.num { font-variant-numeric: tabular-nums; }
+i.v { font-family: "Spectral", Georgia, serif; font-style: italic; font-size: 1.08em; }
+
+header.top { display: grid; gap: 10px; }
+header.top .lede { color: var(--muted); max-width: 70ch; font-size: 16px; }
+.pipeline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+.pipeline a { color: var(--ink); text-decoration: none; border: 1px solid var(--line); background: var(--panel); padding: 4px 10px; border-radius: 999px; }
+.pipeline a:hover { border-color: var(--accent); }
+.pipeline .arrow { color: var(--faint); }
+
+section.stage { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 22px; display: grid; gap: 18px; }
+.stage-head { display: grid; gap: 6px; }
+.stage-head .kicker { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.stage-head p { color: var(--muted); max-width: 72ch; }
+
+.split { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+@media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
+
+.viewport { position: relative; background: var(--canvas-bg); border: 1px solid var(--line); border-radius: 10px; aspect-ratio: 4 / 3; max-width: 100%; overflow: hidden; touch-action: none; }
+.viewport canvas { display: block; width: 100%; height: 100%; }
+.viewport .hud { position: absolute; left: 12px; bottom: 10px; font-size: 12px; color: var(--muted); pointer-events: none; }
+.viewport .hud-r { position: absolute; right: 12px; top: 10px; font-size: 12px; color: var(--muted); pointer-events: none; text-align: right; }
+.legend-dev { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.legend-dev .ramp { width: 120px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--pinch), var(--pinch-2), var(--dev-0), var(--bulge-2), var(--bulge)); }
+
+.controls { display: grid; gap: 16px; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+button { font: inherit; }
+.chip { border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); border-radius: 8px; padding: 7px 11px; cursor: pointer; font-size: 14px; line-height: 1.2; text-align: left; }
+.chip small { display: block; color: var(--muted); font-size: 11.5px; }
+.chip:hover { border-color: var(--accent); }
+.chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.slider { display: grid; grid-template-columns: 92px minmax(0, 1fr) 64px; gap: 10px; align-items: center; }
+.slider label { font-size: 14px; }
+.slider output { text-align: right; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+.readouts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.ro { background: var(--panel); padding: 10px 12px; display: grid; gap: 2px; }
+.ro .k { font-size: 12px; color: var(--muted); }
+.ro .val { font-size: 18px; font-weight: 500; }
+.ro .val small { font-size: 12px; color: var(--muted); font-weight: 400; }
+.note { font-size: 13px; color: var(--muted); }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.btn { border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 14px; font-weight: 500; }
+.btn.ghost { background: transparent; color: var(--accent); }
+
+.modes { display: flex; flex-wrap: wrap; gap: 8px; }
+.chart-card { display: grid; gap: 10px; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); }
+.chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.chart-legend .sw { width: 10px; height: 10px; border-radius: 50%; }
+svg text { fill: var(--muted); font-family: "IBM Plex Sans", Arial, sans-serif; }
+svg .ink { fill: var(--ink); }
+.tip { position: fixed; z-index: 10; pointer-events: none; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: var(--shadow); max-width: 260px; }
+.tip b { font-weight: 600; }
+
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 860px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tile { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 4px; align-content: start; background: var(--panel-2); }
+.tile .k { font-size: 12.5px; color: var(--muted); }
+.tile .val { font-size: 24px; font-weight: 600; font-family: "IBM Plex Sans", Arial, sans-serif; font-variant-numeric: tabular-nums; }
+.tile .val small { font-size: 13px; font-weight: 400; color: var(--muted); }
+.tile .sub { font-size: 12.5px; color: var(--muted); }
+.tile.hl { border-color: var(--accent); background: var(--accent-soft); }
+
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { padding: 6px 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; color: var(--muted); font-size: 12px; background: var(--panel-2); position: sticky; top: 0; }
+th:first-child, td:first-child { text-align: left; }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr.on { background: var(--accent-soft); }
+td.missing { color: var(--faint); }
+details summary { cursor: pointer; color: var(--accent); font-weight: 500; font-size: 14px; }
+details[open] summary { margin-bottom: 10px; }
+
+footer { color: var(--muted); font-size: 12.5px; display: grid; gap: 4px; }
+footer a { color: var(--muted); }
+.fallback { padding: 20px; color: var(--muted); font-size: 14px; }
+/* ---- equations and pipeline additions ---- */
+.eqbox { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 6px 14px; overflow-x: auto; font-size: 15.5px; color: var(--ink); }
+.eqbox.tight { padding: 2px 14px; }
+.eqhead { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; justify-content: space-between; }
+mjx-container[jax="SVG"][display="true"] { margin: 0.45em 0 !important; }
+mjx-container[jax="SVG"] { color: var(--ink); }
+.steps { display: grid; gap: 22px; }
+.step { display: grid; gap: 12px; padding-top: 18px; border-top: 1px solid var(--line); }
+.step-head { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.step-no { font: 600 12px/1 "IBM Plex Mono", ui-monospace, Menlo, monospace; letter-spacing: 0.06em; color: var(--accent); text-transform: uppercase; }
+.step-head h3 { font-family: "Spectral", Georgia, serif; font-size: 20px; text-transform: none; letter-spacing: 0; color: var(--title); font-weight: 600; }
+.step p.what { color: var(--muted); max-width: 78ch; }
+ol.todo { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; color: var(--ink); max-width: 80ch; }
+ol.todo li::marker { color: var(--accent); font-weight: 600; }
+.raw td, .raw th { font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: 12.5px; }
+.raw td.q { color: var(--muted); }
+.raw td.blank::after { content: "(blank)"; color: var(--faint); font-style: italic; }
+.pill { display: inline-block; font: 500 11.5px/1.4 "IBM Plex Sans", Arial, sans-serif; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
+.pill.keep { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.pill.drop { color: var(--muted); }
+.pill.star { color: var(--bulge); border-color: var(--bulge); }
+#dy:not(.showall) tr.extra { display: none; }
+tr[data-i] { cursor: pointer; }
+tr[data-i]:hover td { background: var(--panel-2); }
+tr.sel td { background: var(--accent-soft) !important; }
+.summary { font-size: 14px; color: var(--ink); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+.summary b { font-weight: 600; }
+.ptable th, .ptable td { text-align: left !important; white-space: normal; vertical-align: top; }
+.ptable td:first-child { min-width: 170px; }
+.ptable td.val { font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
+#units .ptable td:nth-child(3) { font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; }
+.raw td:first-child, .raw th:first-child { text-align: left; font-family: "IBM Plex Sans", Arial, sans-serif; white-space: nowrap; }
+select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 860px) { .two { grid-template-columns: 1fr; } }
+.callout { font-size: 13.5px; color: var(--muted); border: 1px dashed var(--line); border-radius: 8px; padding: 8px 12px; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <h1>Spinning Multipole Lab</h1>
+    <p class="lede">Build a nucleus from its <i class="v">Y</i><sub>ℓ0</sub> weights, watch it spin and radiate, then run real data backwards to recover the source. Every panel shows the equations it is using with the current numbers filled in, and the data sections show the raw rows as downloaded and every processing step. Companion to the PHY 614 lecture on multipole radiation (SI units, notation as in the notes).</p>
+    <p class="ai-note"><b>Built with AI tools.</b> This page, its figures and its numerical analysis were generated with AI tools (Claude Code) for the PHY 614 lecture on multipole radiation. All data are public measurements; sources are listed at the bottom.</p>
+    <nav class="pipeline" aria-label="Sections">
+      <a href="#shape">Shape → moments</a><span class="arrow">→</span>
+      <a href="#radiation">Moments → radiation</a><span class="arrow">→</span>
+      <a href="#dy">¹⁵²Dy: data → shape</a>
+      <a href="#ra">²²⁴Ra: a pear</a>
+      <a href="#crab">Crab pulsar</a>
+      <a href="#units">Units and constants</a>
+    </nav>
+  </header>
+
+  <!-- ============================================================ SHAPE -->
+  <section class="stage" id="shape">
+    <div class="stage-head">
+      <span class="kicker">Forward problem, part 1</span>
+      <h2>Shape → multipole moments</h2>
+      <p>Uniform charge inside a sharp surface whose radius is a sum of <i class="v">Y</i><sub>ℓ0</sub> with weights β<sub>ℓ</sub>. The moments are integrated numerically over θ (721 points). The presets are fitted to measured data when you click them.</p>
+    </div>
+    <div class="split">
+      <div class="controls">
+        <div class="viewport" id="view3d" aria-label="3D view of the nuclear shape, spinning about the vertical axis">
+          <div class="hud-r" id="hudName">¹⁵²Dy superdeformed</div>
+          <div class="hud">Drag to turn the view. Vertical line: spin axis.</div>
+        </div>
+        <div class="row">
+          <div class="legend-dev"><span>pinched</span><span class="ramp"></span><span>bulging</span></div>
+          <button class="btn ghost" id="spinBtn" type="button" aria-pressed="true">Pause spin</button>
+        </div>
+        <p class="fig-ai">3D shape figure generated with AI tools.</p>
+      </div>
+      <div class="controls">
+        <div>
+          <h3 style="margin-bottom:8px">Presets fitted to data</h3>
+          <div class="presets" id="presets"></div>
+        </div>
+        <div class="controls" style="gap:10px">
+          <div class="slider"><label for="b2">β<sub>2</sub> <span class="note">(Y<sub>20</sub>)</span></label><input id="b2" type="range" min="-0.6" max="1.0" step="0.005" value="0"><output id="b2o" class="num">0</output></div>
+          <div class="slider"><label for="b3">β<sub>3</sub> <span class="note">(Y<sub>30</sub>)</span></label><input id="b3" type="range" min="0" max="0.4" step="0.005" value="0"><output id="b3o" class="num">0</output></div>
+          <div class="slider"><label for="b4">β<sub>4</sub> <span class="note">(Y<sub>40</sub>)</span></label><input id="b4" type="range" min="-0.3" max="0.3" step="0.005" value="0"><output id="b4o" class="num">0</output></div>
+        </div>
+        <div class="readouts" id="readouts">
+          <div class="ro"><span class="k">Nucleus</span><span class="val" id="roNuc">–</span></div>
+          <div class="ro"><span class="k">Intrinsic quadrupole <i class="v">Q</i><sub>0</sub></span><span class="val num" id="roQ0">–</span></div>
+          <div class="ro"><span class="k"><i class="v">B</i>(E2; 2⁺→0⁺)</span><span class="val num" id="roBE2">–</span></div>
+          <div class="ro"><span class="k"><i class="v">B</i>(E3; 3⁻→0⁺)</span><span class="val num" id="roBE3">–</span></div>
+          <div class="ro"><span class="k">Length : width</span><span class="val num" id="roAR">–</span></div>
+          <div class="ro"><span class="k">Rigid-body 𝒥 (spin ⊥ axis)</span><span class="val num" id="roJ">–</span></div>
+        </div>
+        <p class="note" id="presetNote"></p>
+      </div>
+    </div>
+    <div class="eqhead"><h3>Equations in use, with the current numbers</h3><span class="note">updates as you move the sliders</span></div>
+    <div class="eqbox" id="eqShape" aria-live="polite"></div>
+  </section>
+
+  <!-- ============================================================ RADIATION -->
+  <section class="stage" id="radiation">
+    <div class="stage-head">
+      <span class="kicker">Forward problem, part 2</span>
+      <h2>Moments → radiation</h2>
+      <p>A body spinning at Ω carries each 𝓜<sub>ℓm</sub> around as <i class="v">e</i><sup>−<i>im</i>Ω<i>t</i></sup>, so the (ℓ, <i class="v">m</i>) piece radiates at ω = <i class="v">m</i>Ω. Left: the exact outgoing wave in the equatorial plane. Right: the lines a distant detector would record from the shape above.</p>
+    </div>
+    <div class="split">
+      <div class="controls">
+        <div class="modes" id="modes"></div>
+        <div class="viewport" style="aspect-ratio:1/1" id="spiralBox">
+          <canvas id="spiral" aria-label="Animated equatorial-plane field of the selected rotating multipole"></canvas>
+          <div class="hud-r" id="spiralHud"></div>
+          <div class="hud">Re[<i>h</i><sub>ℓ</sub>(<i>kr</i>) e<sup><i>i</i>(<i>m</i>φ−ω<i>t</i>)</sup>] × <i>kr</i>, field normal to the plane. Box: ±2.2 wavelengths.</div>
+        </div>
+        <p class="fig-ai">Field animation generated with AI tools.</p>
+        <p class="note">Count the arms: there are <i class="v">m</i> of them, and the pattern turns with the source at Ω. The wave frequency ω = <i class="v">m</i>Ω is what the detector sees.</p>
+      </div>
+      <div class="chart-card">
+        <h3>Line spectrum of the spinning shape</h3>
+        <div class="chart-legend">
+          <span><i class="sw" style="background:var(--s1)"></i>E2 (ℓ = 2)</span>
+          <span><i class="sw" style="background:var(--s2)"></i>E3 (ℓ = 3)</span>
+          <span><i class="sw" style="background:var(--s3)"></i>E4 (ℓ = 4)</span>
+        </div>
+        <svg id="spec" viewBox="0 0 540 320" role="img" aria-label="Relative power of each spectral line in decibels"></svg>
+        <p class="fig-ai">Spectrum plot generated with AI tools.</p>
+        <div class="slider" style="grid-template-columns: 150px minmax(0,1fr) 72px">
+          <label for="kr">Size ÷ wavelength<br><span class="note"><i>kR</i><sub>0</sub> at ω = Ω</span></label>
+          <input id="kr" type="range" min="-3" max="0" step="0.01" value="-1.8">
+          <output id="kro" class="num">0.016</output>
+        </div>
+        <div class="presets">
+          <button class="chip" type="button" id="krNuc">Nucleus, ħΩ = 0.4 MeV</button>
+          <button class="chip" type="button" id="krAnt">Antenna-sized, <i>kR</i> = 0.5</button>
+        </div>
+      </div>
+    </div>
+    <div class="eqhead"><h3>Equations in use, with the current numbers</h3><span class="note">shape from part 1, frequency from the slider</span></div>
+    <div class="eqbox" id="eqRad" aria-live="polite"></div>
+    <h3>Every line in the spectrum</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Line</th><th>\(\omega/\Omega=m\)</th><th>\(\ell\)</th><th>\(|d^{\,\ell}_{m0}(\pi/2)|^2\)</th><th>\(|\mathcal M_{\ell0}|/(ZeR_0^\ell)\)</th><th>\((m\,kR_0)^{2\ell+2}\)</th><th>prefactor \(\frac{2(\ell+1)}{\ell[(2\ell+1)!!]^2}\)</th><th>relative power</th></tr></thead>
+        <tbody id="lineBody"></tbody>
+      </table>
+    </div>
+    <p class="note">Relative power of a line = prefactor × (<i>m kR</i><sub>0</sub>)<sup>2ℓ+2</sup> × |<i>d</i>|² × (|𝓜<sub>ℓ0</sub>|/<i>ZeR</i><sub>0</sub><sup>ℓ</sup>)², divided by the strongest line. Missing entries are lines with zero Wigner weight: an E2 line at Ω or 3Ω cannot exist for this geometry.</p>
+  </section>
+
+  <!-- ============================================================ DY PIPELINE -->
+  <section class="stage" id="dy">
+    <div class="stage-head">
+      <span class="kicker">Inverse problem, worked in full</span>
+      <h2>¹⁵²Dy: from raw data to a 2 : 1 shape</h2>
+      <p>The superdeformed band of ¹⁵²Dy: 22 γ-ray lines and the half-lives of the levels they come from. The spacing of the lines gives the moment of inertia. The lifetimes, fed through the rotating-quadrupole formula, give <i class="v">Q</i><sub>0</sub>. Those are two independent routes to the shape, and they agree.</p>
+    </div>
+    <div class="chart-card">
+      <h3>The picket fence: line energies <span style="text-transform:none;letter-spacing:0;font-weight:400">(hover a line)</span></h3>
+      <svg id="comb" viewBox="0 0 960 170" role="img" aria-label="Energies of the 22 superdeformed-band gamma rays"></svg>
+      <p class="fig-ai">Plot generated with AI tools from ENSDF line energies.</p>
+    </div>
+    <div class="tiles" id="tiles"></div>
+    <div class="row">
+      <p class="note">Click any table row below to follow that level through every step.</p>
+      <div class="presets">
+        <button class="btn ghost" type="button" id="allRows" aria-pressed="false">Show all 22 levels</button>
+        <button class="btn" type="button" id="loadDy">Show this shape above</button>
+      </div>
+    </div>
+
+    <div class="steps">
+      <!-- step 1 -->
+      <div class="step">
+        <div class="step-head"><span class="step-no">Step 1</span><h3>The raw rows, exactly as downloaded</h3></div>
+        <p class="what">Two CSV files from the IAEA LiveChart API (ENSDF evaluation): one row per γ ray in <span class="mono">gammas</span>, one row per level in <span class="mono">levels</span>. A few columns out of 32. Note the parentheses, brackets and blanks.</p>
+        <div class="table-wrap">
+          <table class="raw">
+            <thead><tr><th>what we do</th><th>start_level_energy</th><th>start_level_jp</th><th>end_level_energy</th><th>end_level_jp</th><th>energy</th><th>unc_en</th><th>multipolarity</th><th>b_e2</th><th>tot_conv_coeff</th></tr></thead>
+            <tbody id="rawG"></tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table class="raw">
+            <thead><tr><th>what we do</th><th>energy</th><th>jp</th><th>half_life</th><th>unc_hl</th><th>unit_hl</th><th>half_life_sec</th></tr></thead>
+            <tbody id="rawL"></tbody>
+          </table>
+        </div>
+        <ol class="todo">
+          <li>Walk the band from its top level (34 660.2 keV, 68ħ) downward. At each level keep only the γ ray with Δ<i>I</i> = 2 that lands on the next band member. Drop the high-energy linking transitions (3–4 MeV) that leave the band.</li>
+          <li>Parse spins: <span class="mono">(30+)</span> means 30ħ, positive parity, tentative assignment. <span class="mono">[E2]</span> in brackets means the multipolarity is inferred from the band structure.</li>
+          <li>Join the half-life of the <em>initial</em> level onto the γ ray that leaves it. The value and its unit sit in separate columns.</li>
+          <li>Conversion electrons compete with γ emission; <span class="mono">tot_conv_coeff</span> ≈ 0.002–0.007 here, so they change the rates by under 1% and we ignore them. (For ²²⁴Ra below we cannot.)</li>
+          <li>Five levels have no half-life. Keep them for the frequency analysis, skip them for <i class="v">Q</i><sub>0</sub>.</li>
+        </ol>
+      </div>
+
+      <!-- step 2 -->
+      <div class="step">
+        <div class="step-head"><span class="step-no">Step 2</span><h3>The cleaned band</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Transition</th><th>Initial level (keV)</th><th>\(E_\gamma\) (keV)</th><th>± (keV)</th><th>\(T_{1/2}\) (fs)</th></tr></thead>
+            <tbody id="t2"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- step 3 -->
+      <div class="step">
+        <div class="step-head"><span class="step-no">Step 3</span><h3>Frequencies → rotation rate and moment of inertia</h3></div>
+        <p class="what">For a rotor <i class="v">E</i>(<i>I</i>) = ħ²<i>I</i>(<i>I</i>+1)/2𝒥, the rotation frequency is ħΩ = d<i>E</i>/d<i>I</i>. Each γ ray removes 2ħ, so its frequency is twice the rotation frequency, and neighbouring lines differ by a constant step.</p>
+        <div class="eqbox tight">\[ E_\gamma(I)=E(I)-E(I-2)\simeq 2\hbar\Omega,\qquad \Delta E_\gamma=E_\gamma(I+2)-E_\gamma(I)=\frac{4\hbar^2}{\mathcal J}\ \ \Rightarrow\ \ \mathcal J=\frac{4\hbar^2}{\overline{\Delta E_\gamma}},\qquad f_{\rm rot}=\frac{\Omega}{2\pi} \]</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Transition</th><th>\(E_\gamma\) (keV)</th><th>\(\Delta E_\gamma\) to next (keV)</th><th>\(\hbar\Omega=E_\gamma/2\) (keV)</th><th>\(\Omega\) (s⁻¹)</th><th>\(f_{\rm rot}\) (rev/s)</th></tr></thead>
+            <tbody id="t3"></tbody>
+          </table>
+        </div>
+        <p class="summary" id="s3"></p>
+      </div>
+
+      <!-- step 4 -->
+      <div class="step">
+        <div class="step-head"><span class="step-no">Step 4</span><h3>Lifetimes → power radiated by one nucleus</h3></div>
+        <p class="what">A half-life is a decay rate. Multiply the rate by the energy of each photon and you get the power the spinning nucleus radiates.</p>
+        <div class="eqbox tight">\[ \tau=\frac{T_{1/2}}{\ln 2},\qquad \lambda=\frac1\tau,\qquad P=\hbar\omega\,\lambda=E_\gamma\,\lambda\qquad(1\ \text{MeV}=1.602\times10^{-13}\ \text{J}) \]</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Transition</th><th>\(T_{1/2}\) (fs)</th><th>\(\tau\) (fs)</th><th>\(\lambda\) (s⁻¹)</th><th>\(\hbar\omega\) (J)</th><th>\(P\) (W)</th></tr></thead>
+            <tbody id="t4"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- step 5 -->
+      <div class="step">
+        <div class="step-head"><span class="step-no">Step 5</span><h3>Invert the radiation formula → intrinsic quadrupole moment</h3></div>
+        <p class="what">The rotating-quadrupole power derived from the Hertz vector, rewritten in nuclear units so that the numbers are easy to handle.</p>
+        <div class="eqbox">\[ \begin{aligned} P&=\frac{Q_0^2\,\omega^6}{640\pi\epsilon_0c^5},\qquad \lambda=\frac{P}{\hbar\omega}=\frac{Q_0^2\,k^5}{640\pi\epsilon_0\hbar}\\ &\xrightarrow{\ Q_0=q\,e\,\text{fm}^2,\ \ e^2/\epsilon_0=4\pi\,(1.440\ \text{MeV fm})\ }\ \ q=\sqrt{\frac{160\,\hbar\,\lambda}{1.440\,k^5}}\qquad(\hbar\ \text{in MeV s},\ \ k=E_\gamma/\hbar c\ \text{in fm}^{-1}) \end{aligned} \]
+        \[ \text{quantum rotor, for comparison:}\quad B(E2;I\to I{-}2)=\frac{5}{16\pi}Q_0^2\,\langle I0\,20|I{-}2\,0\rangle^2,\qquad \langle I0\,20|I{-}2\,0\rangle^2=\frac{3I(I-1)}{2(2I-1)(2I+1)}\ \xrightarrow{I\to\infty}\ \frac38 \]</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Transition</th><th>\(k\) (fm⁻¹)</th><th>\(Q_0\) (e fm²)</th><th>\(Q_0\) (e b)</th><th>\(\langle I0\,20|I{-}2\,0\rangle^2\)</th><th>\(Q_0\) rotor (e b)</th></tr></thead>
+            <tbody id="t5"></tbody>
+          </table>
+        </div>
+        <p class="summary" id="s5"></p>
+        <p class="callout">The evaluated half-lives here come from Doppler-shift attenuation data analysed with one common <i class="v">Q</i><sub>0</sub>, so a constant last column is expected. Its value is the measurement. The independent check is Step 6.</p>
+      </div>
+
+      <!-- worked -->
+      <div class="step">
+        <div class="step-head"><span class="step-no">Worked example</span><h3>Follow one level through steps 3–5</h3>
+          <label class="note" for="lvlSel">Level:</label> <select id="lvlSel"></select></div>
+        <div class="eqbox" id="worked" aria-live="polite"></div>
+      </div>
+
+      <!-- step 6 -->
+      <div class="step">
+        <div class="step-head"><span class="step-no">Step 6</span><h3><i class="v">Q</i><sub>0</sub> → shape, and the independent check</h3></div>
+        <p class="what">Model the nucleus as a uniformly charged spheroid of fixed volume. Solve for its axes, expand its surface in <i class="v">Y</i><sub>ℓ0</sub> to read off the shape weights, then compare its rigid-body moment of inertia with the one measured from the frequencies in Step 3.</p>
+        <div class="eqbox" id="eqStep6"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ RA -->
+  <section class="stage" id="ra">
+    <div class="stage-head">
+      <span class="kicker">Second inversion</span>
+      <h2>²²⁴Ra: reading off Y<sub>20</sub> and Y<sub>30</sub> weights</h2>
+      <p>Two numbers make a pear: the E2 strength of the first 2⁺ state (from its lifetime) and the E3 strength of the 3⁻ state (from Coulomb excitation). Each one is the square of a spherical multipole moment, and each moment gives a β.</p>
+    </div>
+    <div class="table-wrap">
+      <table class="raw">
+        <thead><tr><th>source</th><th>start_level_energy</th><th>start_level_jp</th><th>end_level_jp</th><th>energy</th><th>multipolarity</th><th>b_e2</th><th>tot_conv_coeff</th><th>half_life</th><th>unc_hl</th><th>unit_hl</th></tr></thead>
+        <tbody id="rawRa"></tbody>
+      </table>
+    </div>
+    <ol class="todo">
+      <li>The 2⁺ half-life covers both decay routes, γ emission and conversion electrons. With α = 21.2 only 1 in 22.2 decays emits a γ ray, so divide the rate by 1 + α.</li>
+      <li>The uncertainty column is in seconds while the value is in ns (0.019 ns). Always check units column by column.</li>
+      <li>The 3⁻ → 0⁺ E3 branch is far too weak to time directly (the 3⁻ state decays almost entirely by E1). Its strength comes from Coulomb excitation, which measures the same matrix element in absorption: B(E3; 3⁻→0⁺) = 42(3) W.u. (Gaffney et al., Nature 497, 199 (2013)).</li>
+    </ol>
+    <div class="eqbox">\[ \begin{aligned} \lambda(E\ell)&=\frac{2(\ell+1)}{\ell\,[(2\ell+1)!!]^2}\,\frac{k^{2\ell+1}}{\epsilon_0\hbar}\,B(E\ell)\ \ \Rightarrow\ \ \lambda(E2)=\frac{4\pi}{75}\,\frac{(e^2/4\pi\epsilon_0)\,k^5}{\hbar}\,B\ \approx\ 1.22\times10^{9}\,E_\gamma^5[\text{MeV}]\,B[e^2\text{fm}^4]\ \text{s}^{-1}\\
+    B_\uparrow(0^+\to\ell)&=(2\ell+1)\,B_\downarrow=|\mathcal M_{\ell0}|^2,\qquad \mathcal M_{\ell0}\simeq\frac{3}{4\pi}\,Ze\,R_0^\ell\,\beta_\ell\ \ \Rightarrow\ \ \beta_\ell=\frac{4\pi\,|\mathcal M_{\ell0}|}{3ZeR_0^\ell}\\
+    B_W(E\ell)&=\frac{1}{4\pi}\Big(\frac{3}{\ell+3}\Big)^2(1.2A^{1/3})^{2\ell}\ e^2\text{fm}^{2\ell}\qquad(\text{Weisskopf unit: one proton's worth}) \end{aligned} \]</div>
+    <div class="table-wrap">
+      <table class="ptable">
+        <thead><tr><th>Quantity</th><th>Value</th><th>How it is computed</th></tr></thead>
+        <tbody id="ptRa"></tbody>
+      </table>
+    </div>
+    <div class="row">
+      <p class="note">First-order inversion; the published analysis with higher-order terms and β<sub>4</sub> gives β<sub>2</sub> = 0.154, β<sub>3</sub> = 0.097.</p>
+      <button class="btn" type="button" id="loadRa">Show this pear above</button>
+    </div>
+  </section>
+
+  <!-- ============================================================ CRAB -->
+  <section class="stage" id="crab">
+    <div class="stage-head">
+      <span class="kicker">Third inversion</span>
+      <h2>Crab pulsar: a rotating magnetic dipole</h2>
+      <p>Pulsar timing gives the spin frequency and its derivatives. If the star loses rotational energy to magnetic-dipole radiation, the spin-down rate tells you its magnetic moment, and the second derivative tells you the multipole order.</p>
+    </div>
+    <div class="two">
+      <div class="controls">
+        <h3>Raw catalogue rows (ATNF v2.6.1, "short without errors")</h3>
+        <div class="table-wrap">
+          <table class="raw">
+            <thead><tr><th>what we do</th><th>#</th><th>JName</th><th>P0 (s)</th><th>P1</th></tr></thead>
+            <tbody id="rawPsr"></tbody>
+          </table>
+        </div>
+        <p class="summary" id="psrCounts"></p>
+        <h3>The Crab's full row</h3>
+        <div class="table-wrap">
+          <table class="raw">
+            <thead><tr><th>F0 (Hz)</th><th>F1 (s⁻²)</th><th>F2 (s⁻³)</th><th>Dist (kpc)</th><th>Bsurf (G)</th><th>Edot (erg/s)</th></tr></thead>
+            <tbody><tr><td>29.946923</td><td>-3.775e-10</td><td>1.115e-20</td><td>2.000</td><td>3.79e+12</td><td>4.46e+38</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="eqbox">\[ P_{\rm rad}=\frac{\mu_0\,m^2\sin^2\!\alpha\,\Omega^4}{6\pi c^3}=I\,\Omega\,|\dot\Omega|,\qquad B_{\rm eq}=\frac{\mu_0\,m}{4\pi R^3},\qquad n=\frac{\Omega\ddot\Omega}{\dot\Omega^2}=2\ell+1 \]</div>
+        <p class="note">Assumed for every pulsar: moment of inertia <i>I</i> = 10<sup>38</sup> kg m², radius <i>R</i> = 10 km, α = 90°. Catalogue values are in Gaussian units (1 G = 10<sup>−4</sup> T, 1 erg/s = 10<sup>−7</sup> W).</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="ptable">
+        <thead><tr><th>Quantity</th><th>Value</th><th>How it is computed</th></tr></thead>
+        <tbody id="ptCrab"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============================================================ UNITS -->
+  <section class="stage" id="units">
+    <div class="stage-head">
+      <span class="kicker">Reference</span>
+      <h2>Units and constants used above</h2>
+      <p>Nuclear numbers are easiest in MeV and fm; the radiation formulas are in SI. These are the only conversions needed.</p>
+    </div>
+    <div class="table-wrap">
+      <table class="ptable">
+        <thead><tr><th>Constant</th><th>Meaning</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td>\(\hbar c\)</td><td>converts energy to wavenumber, \(k=E_\gamma/\hbar c\)</td><td>197.327 MeV fm</td></tr>
+          <tr><td>\(\hbar\)</td><td>converts energy to angular frequency, \(\omega=E_\gamma/\hbar\)</td><td>6.582 × 10⁻²² MeV s</td></tr>
+          <tr><td>\(e^2/4\pi\epsilon_0\)</td><td>Coulomb constant in nuclear units</td><td>1.440 MeV fm</td></tr>
+          <tr><td>1 MeV</td><td>energy in joules</td><td>1.602 × 10⁻¹³ J</td></tr>
+          <tr><td>1 b (barn)</td><td>area unit for quadrupole moments: 1 e b = 100 e fm²</td><td>100 fm² = 10⁻²⁸ m²</td></tr>
+          <tr><td>1 e fm²</td><td>quadrupole moment in SI</td><td>1.602 × 10⁻⁴⁹ C m²</td></tr>
+          <tr><td>\(m_u c^2\)</td><td>atomic mass unit, for \(M=A\,m_u\)</td><td>931.494 MeV</td></tr>
+          <tr><td>\(R_0\)</td><td>nuclear radius</td><td>1.2 A<sup>1/3</sup> fm</td></tr>
+          <tr><td>\(B_W(E2),\ B_W(E3)\)</td><td>Weisskopf units (single-proton estimate)</td><td>0.0594 A<sup>4/3</sup> e² fm⁴, 0.0594 A² e² fm⁶</td></tr>
+          <tr><td>\(\hbar^2/\text{MeV}\)</td><td>moment-of-inertia unit: \(\mathcal J=M\langle r_\perp^2\rangle/(\hbar c)^2\) with \(M\) in MeV and \(r\) in fm</td><td>(ħc)² = 38 938 MeV² fm²</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <span>Data: ENSDF evaluations for A = 152 and 224 (IAEA LiveChart API, retrieved 30 Sep 2026); ATNF Pulsar Catalogue v2.6.1 (Manchester et al., AJ 129, 1993 (2005)). Twin et al., PRL 57, 811 (1986); Bentley et al., PRL 59, 2141 (1987); Gaffney et al., Nature 497, 199 (2013); Lyne et al., MNRAS 446, 857 (2015).</span>
+    <span>Page, figures and analysis generated with AI tools (Claude Code); the companion analysis script is <span class="mono">analysis.py</span>.</span>
+    <span>Every number here is computed in the page from the embedded raw values; the same numbers come out of <span class="mono">analysis.py</span>.</span>
+  </footer>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  // ------------------------------------------------------------ constants
+  const HBARC = 197.3269804, AMU = 931.494, E2 = 1.439964548, HBAR = 6.582119569e-22, MEVJ = 1.602176634e-13;
+  const C = 299792458, MU0 = 1.25663706212e-6, EPS0 = 8.8541878128e-12, QE = 1.602176634e-19;
+  const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const $ = (id) => document.getElementById(id);
+  const fmt = (x, d) => Number(x).toFixed(d);
+  const R = String.raw;
+
+  function sciParts(x, d) {
+    if (x === 0 || !isFinite(x)) return [String(x), 0];
+    let e = Math.floor(Math.log10(Math.abs(x))), m = x / Math.pow(10, e);
+    if (Math.abs(+m.toFixed(d)) >= 10) { e += 1; m /= 10; }
+    return [m.toFixed(d), e];
+  }
+  const sciT = (x, d = 3) => { const [m, e] = sciParts(x, d); return e === 0 ? m : m + R`\times10^{` + e + "}"; };
+  const sciH = (x, d = 3) => { const [m, e] = sciParts(x, d); return e === 0 ? m : m + " × 10<sup>" + e + "</sup>"; };
+  const sgnT = (x, d) => (x < 0 ? "-" : "+") + fmt(Math.abs(x), d);
+
+  // ------------------------------------------------------------ MathJax plumbing
+  let mjReady = false, mjChain = Promise.resolve();
+  function typeset(el) {
+    if (!mjReady) return;  // the first full-page pass after load picks it up
+    mjChain = mjChain.then(() => window.MathJax.typesetPromise([el])).catch(() => {});
+  }
+  function setTex(el, html) {
+    if (mjReady && window.MathJax.typesetClear) window.MathJax.typesetClear([el]);
+    el.innerHTML = html;
+    typeset(el);
+  }
+  window.__onMathJax = function () {
+    mjReady = true;
+    mjChain = mjChain.then(() => window.MathJax.typesetPromise()).catch(() => {});
+  };
+  function debounce(fn, ms) { let t; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; }
+
+  // ------------------------------------------------------------ shape physics
+  const NTH = 721;
+  const CT = new Float64Array(NTH), ST = new Float64Array(NTH);
+  for (let i = 0; i < NTH; i++) { const th = Math.PI * i / (NTH - 1); CT[i] = Math.cos(th); ST[i] = Math.sin(th); }
+  const P = {
+    0: () => 1,
+    2: (x) => 0.5 * (3 * x * x - 1),
+    3: (x) => 0.5 * (5 * x * x * x - 3 * x),
+    4: (x) => (35 * x ** 4 - 30 * x * x + 3) / 8,
+    6: (x) => (231 * x ** 6 - 315 * x ** 4 + 105 * x * x - 5) / 16,
+  };
+  const Y = (l, x) => Math.sqrt((2 * l + 1) / (4 * Math.PI)) * P[l](x);
+  const shapeFn = (b2, b3, b4) => (x) => 1 + b2 * Y(2, x) + b3 * Y(3, x) + b4 * Y(4, x);
+  function trap(f) {
+    let s = 0; const h = Math.PI / (NTH - 1);
+    for (let i = 0; i < NTH; i++) s += (i === 0 || i === NTH - 1 ? 0.5 : 1) * f(i);
+    return s * h;
+  }
+  const weisskopf = (l, A) => (1 / (4 * Math.PI)) * (3 / (l + 3)) ** 2 * (1.2 * A ** (1 / 3)) ** (2 * l);
+
+  function analyse(Z, A, b2, b3, b4) {
+    const R0 = 1.2 * A ** (1 / 3);
+    const s = shapeFn(b2, b3, b4);
+    const sv = new Float64Array(NTH);
+    for (let i = 0; i < NTH; i++) sv[i] = Math.max(s(CT[i]), 0.05);
+    const vol = trap((i) => 2 * Math.PI * ST[i] * sv[i] ** 3 / 3);
+    const c = Math.cbrt((4 * Math.PI / 3) / vol);
+    const rho0 = 3 * Z / (4 * Math.PI * R0 ** 3);
+    const M = {};
+    for (const l of [2, 3, 4]) M[l] = rho0 * trap((i) => 2 * Math.PI * ST[i] * Y(l, CT[i]) * (R0 * c * sv[i]) ** (l + 3) / (l + 3));
+    const Q0 = Math.sqrt(16 * Math.PI / 5) * M[2];
+    const BE2 = M[2] ** 2 / 5 / weisskopf(2, A);
+    const BE3 = M[3] ** 2 / 7 / weisskopf(3, A);
+    let wmax = 0;
+    for (let i = 0; i < NTH; i++) wmax = Math.max(wmax, R0 * c * sv[i] * ST[i]);
+    const len = R0 * c * (sv[0] + sv[NTH - 1]);
+    const mass = A * AMU, rhoM = mass / (4 * Math.PI / 3 * R0 ** 3);
+    const J = rhoM * trap((i) => 2 * Math.PI * ST[i] * (1 - ST[i] ** 2 / 2) * (R0 * c * sv[i]) ** 5 / 5) / HBARC ** 2;
+    return { R0, c, M, Q0, BE2, BE3, len, width: 2 * wmax, J };
+  }
+  function bisect(f, lo, hi, n = 60) {
+    let flo = f(lo);
+    for (let k = 0; k < n; k++) {
+      const mid = 0.5 * (lo + hi), fm = f(mid);
+      if ((fm > 0) === (flo > 0)) { lo = mid; flo = fm; } else { hi = mid; }
+    }
+    return 0.5 * (lo + hi);
+  }
+
+  // ------------------------------------------------------------ presets (fitted live)
+  const PRESETS = [
+    { id: "pb", name: "²⁰⁸Pb", sub: "doubly magic", Z: 82, A: 208,
+      fit: () => [0, 0, 0], note: "²⁰⁸Pb has 82 protons and 126 neutrons, both closed shells. Its first excited state is a 3⁻ vibration at 2.6 MeV with no low 2⁺ rotational state, so it is spherical: every Y<sub>ℓ0</sub> weight is zero and a spinning sphere is silent." },
+    { id: "u", name: "²³⁸U", sub: "B(E2) = 281 W.u.", Z: 92, A: 238,
+      fit: (Z, A) => { const t = Math.sqrt(5 * 281 * weisskopf(2, A)); return [bisect((b) => analyse(Z, A, b, 0, 0).M[2] - t, 0, 0.8), 0, 0]; },
+      note: "β<sub>2</sub> solved from the measured B(E2; 2⁺→0⁺) = 281 W.u. (ENSDF). Rates give |𝓜<sub>20</sub>| only; the prolate sign comes from other measurements." },
+    { id: "ra", name: "²²⁴Ra", sub: "B(E2) = 99, B(E3) = 42", Z: 88, A: 224,
+      fit: (Z, A) => {
+        const t2 = Math.sqrt(5 * 99 * weisskopf(2, A)), t3 = Math.sqrt(7 * 42 * weisskopf(3, A));
+        let b2 = 0.15, b3 = 0.1;
+        for (let k = 0; k < 12; k++) {
+          b2 = bisect((b) => analyse(Z, A, b, b3, 0).M[2] - t2, 0, 0.6, 40);
+          b3 = bisect((b) => analyse(Z, A, b2, b, 0).M[3] - t3, 0, 0.4, 40);
+        }
+        return [b2, b3, 0];
+      },
+      note: "β<sub>2</sub> and β<sub>3</sub> solved together from B(E2) = 99 W.u. and B(E3; 3⁻→0⁺) = 42 W.u., using the exact sharp-surface integrals (see the ²²⁴Ra section for the first-order version). The published analysis, which also includes β<sub>4</sub>, gives β<sub>2</sub> = 0.154, β<sub>3</sub> = 0.097." },
+    { id: "dy", name: "¹⁵²Dy SD", sub: "Q₀ = 17.9 e b", Z: 66, A: 152,
+      fit: (Z, A) => [bisect((b) => analyse(Z, A, b, 0, 0.146).Q0 - 1790, 0, 1.2), 0, 0.146],
+      note: "β<sub>2</sub> solved so the shape reproduces Q<sub>0</sub> = 17.9 e b, inverted from the band lifetimes below. β<sub>4</sub> = 0.15 is the hexadecapole weight of a 1.88 : 1 spheroid (Step 6). Compare the rigid-body 𝒥 here with 85.9 ħ²/MeV measured from the line spacing." },
+  ];
+  const state = { preset: PRESETS[3], Z: 66, A: 152, b2: 0, b3: 0, b4: 0, spin: !reduceMotion };
+
+  PRESETS.forEach((p) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.id = "preset-" + p.id;
+    b.innerHTML = p.name + "<small>" + p.sub + "</small>";
+    b.addEventListener("click", () => loadPreset(p));
+    $("presets").appendChild(b);
+  });
+
+  function loadPreset(p) {
+    state.preset = p; state.Z = p.Z; state.A = p.A;
+    [state.b2, state.b3, state.b4] = p.fit(p.Z, p.A);
+    $("b2").value = state.b2; $("b3").value = state.b3; $("b4").value = state.b4;
+    PRESETS.forEach((q) => $("preset-" + q.id).setAttribute("aria-pressed", q === p ? "true" : "false"));
+    $("presetNote").innerHTML = p.note;
+    $("hudName").textContent = p.name + (p.id === "dy" ? " superdeformed" : "");
+    krFromNucleus();
+    update();
+  }
+  ["b2", "b3", "b4"].forEach((k) => $(k).addEventListener("input", (e) => {
+    state[k] = parseFloat(e.target.value);
+    PRESETS.forEach((q) => $("preset-" + q.id).setAttribute("aria-pressed", "false"));
+    $("presetNote").textContent = "Custom shape for " + state.preset.name.replace(" SD", "") + " (Z = " + state.Z + ", A = " + state.A + ").";
+    update();
+  }));
+
+  let current = null;
+  const texLater = debounce(() => { setTex($("eqShape"), shapeTex(current)); setTex($("eqRad"), radTex()); }, 140);
+  function update() {
+    const r = analyse(state.Z, state.A, state.b2, state.b3, state.b4);
+    current = r;
+    $("b2o").textContent = fmt(state.b2, 3); $("b3o").textContent = fmt(state.b3, 3); $("b4o").textContent = fmt(state.b4, 3);
+    $("roNuc").innerHTML = state.preset.name.replace(" SD", "") + " <small>Z = " + state.Z + ", R<sub>0</sub> = " + fmt(r.R0, 2) + " fm</small>";
+    $("roQ0").innerHTML = fmt(r.Q0 / 100, 2) + " <small>e b</small>";
+    $("roBE2").innerHTML = fmt(r.BE2, 0) + " <small>W.u.</small>";
+    $("roBE3").innerHTML = fmt(r.BE3, 1) + " <small>W.u.</small>";
+    $("roAR").innerHTML = fmt(r.len / r.width, 2) + " <small>(" + fmt(r.len, 1) + " × " + fmt(r.width, 1) + " fm)</small>";
+    $("roJ").innerHTML = fmt(r.J, 1) + " <small>ħ²/MeV</small>";
+    updateMesh(r);
+    drawSpectrum();
+    texLater();
+  }
+
+  function shapeTex(r) {
+    const Z = state.Z, A = state.A, BW = weisskopf(2, A), b1 = 4 * Math.PI * r.M[2] / (3 * Z * r.R0 ** 2);
+    return R`\[\begin{aligned}
+      R(\theta)&=R_0\,c\,\big[1${sgnT(state.b2, 3)}\,Y_{20}${sgnT(state.b3, 3)}\,Y_{30}${sgnT(state.b4, 3)}\,Y_{40}\big],\qquad R_0=1.2\,A^{1/3}=1.2\times${A}^{1/3}\ \text{fm}=${fmt(r.R0, 3)}\ \text{fm}\\
+      \tfrac13\oint R(\theta)^3\,d\Omega&=\tfrac{4\pi}{3}R_0^3\ \ \Rightarrow\ \ c=${fmt(r.c, 4)}\qquad\text{(volume fixed)}\\
+      \mathcal M_{\ell0}&=\int\rho\,r^\ell Y_{\ell0}\,d^3x=\rho_0\oint d\Omega\,Y_{\ell0}\,\frac{R(\theta)^{\ell+3}}{\ell+3},\quad \rho_0=\frac{3Ze}{4\pi R_0^3}=\frac{3(${Z})\,e}{4\pi(${fmt(r.R0, 3)}\ \text{fm})^3}\\
+      &\Rightarrow\ \ \mathcal M_{20}=${fmt(r.M[2], 1)}\ e\,\text{fm}^2,\qquad \mathcal M_{30}=${fmt(r.M[3], 1)}\ e\,\text{fm}^3,\qquad \mathcal M_{40}=${fmt(r.M[4], 0)}\ e\,\text{fm}^4\\
+      Q_0&=\int\rho\,(3z^2-r^2)\,d^3x=\sqrt{16\pi/5}\ \mathcal M_{20}=${fmt(r.Q0, 1)}\ e\,\text{fm}^2=${fmt(r.Q0 / 100, 2)}\ e\,\text{b}\\
+      B(E2;2^+\!\to0^+)&=\tfrac15\,|\mathcal M_{20}|^2=${fmt(r.M[2] ** 2 / 5, 0)}\ e^2\text{fm}^4\ \div\ B_W\ (=${fmt(BW, 1)}\ e^2\text{fm}^4)\ =\ ${fmt(r.BE2, 0)}\ \text{W.u.}\\
+      \text{first-order inverse:}\ \ \beta_2&\approx\frac{4\pi\,\mathcal M_{20}}{3ZeR_0^2}=\frac{4\pi(${fmt(r.M[2], 1)})}{3(${Z})(${fmt(r.R0, 3)})^2}=${fmt(b1, 3)}\quad(\text{slider: }${fmt(state.b2, 3)}` + (Math.abs(b1 - state.b2) > 0.05 ? R`;\ \text{first order is poor at this deformation}` : "") + R`)\\
+      \mathcal J_{\rm rigid}&=\frac{M}{V}\oint d\Omega\,\Big(1-\tfrac12\sin^2\theta\Big)\frac{R^5}{5},\quad M=${A}\times931.5\ \text{MeV}\ \ \Rightarrow\ \ \mathcal J_{\rm rigid}=${fmt(r.J, 1)}\ \hbar^2/\text{MeV}
+    \end{aligned}\]`;
+  }
+
+  // ------------------------------------------------------------ 3D view
+  const view = $("view3d");
+  let renderer = null, scene, camera, body, geo, basePos, bodyGroup;
+  const camState = { az: -0.6, el: 0.28, dist: 34 };
+  function hexToRgb(h) { const n = parseInt(h.replace("#", ""), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
+  function ramp(t) {
+    const stops = [css("--pinch"), css("--pinch-2"), css("--dev-0"), css("--bulge-2"), css("--bulge")].map(hexToRgb);
+    t = Math.min(1, Math.max(0, t)) * (stops.length - 1);
+    const i = Math.min(stops.length - 2, Math.floor(t)), f = t - i;
+    return stops[i].map((v, k) => v + (stops[i + 1][k] - v) * f);
+  }
+  function init3D() {
+    if (!window.THREE) throw new Error("no three");
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    view.insertBefore(renderer.domElement, view.firstChild);
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(35, 4 / 3, 1, 200);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 0.75));
+    const key = new THREE.DirectionalLight(0xffffff, 0.65); key.position.set(20, 25, 30); scene.add(key);
+    const rim = new THREE.DirectionalLight(0xffffff, 0.25); rim.position.set(-25, -10, -20); scene.add(rim);
+    geo = new THREE.SphereGeometry(1, 160, 110);
+    basePos = geo.attributes.position.array.slice();
+    geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(basePos.length), 3));
+    body = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.05 }));
+    body.rotation.z = Math.PI / 2;           // symmetry axis (mesh y) -> world x, perpendicular to the spin axis
+    bodyGroup = new THREE.Group(); bodyGroup.add(body); scene.add(bodyGroup);
+    const lg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, -15, 0), new THREE.Vector3(0, 15, 0)]);
+    scene.add(new THREE.Line(lg, new THREE.LineBasicMaterial({ color: 0x8a969f })));
+    new ResizeObserver(resize3D).observe(view); resize3D();
+    let drag = null;
+    view.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY }; view.setPointerCapture(e.pointerId); });
+    view.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      camState.az -= (e.clientX - drag.x) * 0.008; camState.el = Math.max(-1.3, Math.min(1.3, camState.el + (e.clientY - drag.y) * 0.008));
+      drag = { x: e.clientX, y: e.clientY };
+    });
+    const end = () => { drag = null; };
+    view.addEventListener("pointerup", end); view.addEventListener("pointercancel", end);
+  }
+  function resize3D() {
+    if (!renderer) return;
+    const w = view.clientWidth, h = view.clientHeight;
+    renderer.setSize(w, h, false); renderer.domElement.style.width = "100%"; renderer.domElement.style.height = "100%";
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+  function updateMesh(r) {
+    if (!renderer) return;
+    const pos = geo.attributes.position.array, col = geo.attributes.color.array;
+    const s = shapeFn(state.b2, state.b3, state.b4);
+    const scale = r.R0 * r.c;  // 1 scene unit = 1 fm
+    for (let i = 0; i < pos.length; i += 3) {
+      const x = basePos[i], y = basePos[i + 1], z = basePos[i + 2];
+      const rr = Math.max(s(y), 0.05);   // y = cos(theta) about the mesh symmetry axis
+      pos[i] = x * rr * scale; pos[i + 1] = y * rr * scale; pos[i + 2] = z * rr * scale;
+      const [cr, cg, cb] = ramp(0.5 + (rr * r.c - 1) / 0.9);
+      col[i] = cr; col[i + 1] = cg; col[i + 2] = cb;
+    }
+    geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
+    geo.computeVertexNormals();
+  }
+
+  // ------------------------------------------------------------ spiral field
+  const MODES = [
+    { l: 1, m: 1, name: "Pulsar", sub: "magnetic dipole, ω = Ω" },
+    { l: 2, m: 2, name: "Superdeformed nucleus", sub: "E2, ω = 2Ω" },
+    { l: 3, m: 1, name: "Spinning pear", sub: "E3, ω = Ω" },
+    { l: 3, m: 3, name: "Spinning pear", sub: "E3, ω = 3Ω" },
+  ];
+  let mode = MODES[1];
+  MODES.forEach((md, k) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.id = "mode-" + k;
+    b.innerHTML = md.name + "<small>" + md.sub + "</small>";
+    b.addEventListener("click", () => { mode = md; setupSpiral(); markModes(); });
+    $("modes").appendChild(b);
+  });
+  function markModes() { MODES.forEach((md, k) => $("mode-" + k).setAttribute("aria-pressed", md === mode ? "true" : "false")); }
+
+  const fact = (n) => (n <= 1 ? 1 : n * fact(n - 1));
+  const dfact = (n) => (n <= 0 ? 1 : n * dfact(n - 2));
+  function xh(l, x) { // x * h_l^(1)(x) as [re, im]
+    let sr = 0, si = 0;
+    for (let s = 0; s <= l; s++) {
+      const coef = fact(l + s) / (fact(s) * fact(l - s) * (2 * x) ** s);
+      const ph = [[1, 0], [0, 1], [-1, 0], [0, -1]][s % 4];
+      sr += coef * ph[0]; si += coef * ph[1];
+    }
+    const pre = [[1, 0], [0, -1], [-1, 0], [0, 1]][(l + 1) % 4]; // (-i)^(l+1)
+    const er = Math.cos(x), ei = Math.sin(x);
+    const ar = er * sr - ei * si, ai = er * si + ei * sr;
+    return [pre[0] * ar - pre[1] * ai, pre[0] * ai + pre[1] * ar];
+  }
+  const SPN = 300, spiralCanvas = $("spiral"), sctx = spiralCanvas.getContext("2d");
+  const off = document.createElement("canvas"); off.width = SPN; off.height = SPN;
+  const octx = off.getContext("2d"), img = octx.createImageData(SPN, SPN);
+  const PR = new Float32Array(SPN * SPN), PI = new Float32Array(SPN * SPN), MASK = new Uint8Array(SPN * SPN);
+  const XMAX = 2.2 * 2 * Math.PI, XMIN = 1.0;
+  function setupSpiral() {
+    for (let j = 0; j < SPN; j++) for (let i = 0; i < SPN; i++) {
+      const X = ((i + 0.5) / SPN * 2 - 1) * XMAX, Yc = -((j + 0.5) / SPN * 2 - 1) * XMAX;
+      const x = Math.hypot(X, Yc), phi = Math.atan2(Yc, X), k = j * SPN + i;
+      if (x < XMIN) { MASK[k] = 1; continue; }
+      MASK[k] = 0;
+      const [hr, hi] = xh(mode.l, x);
+      const c = Math.cos(mode.m * phi), s = Math.sin(mode.m * phi);
+      PR[k] = hr * c - hi * s; PI[k] = hr * s + hi * c;
+    }
+    $("spiralHud").innerHTML = "ℓ = " + mode.l + ", m = " + mode.m + "<br>" + mode.m + (mode.m === 1 ? " arm" : " arms");
+    spiralDirty = true;
+  }
+  let divCols = null, spiralDirty = true;
+  function readDiv() { divCols = { n: hexToRgb(css("--div-neg")), p: hexToRgb(css("--div-pos")), z: hexToRgb(css("--canvas-bg")) }; spiralDirty = true; }
+  function drawSpiral(t) {
+    const W = spiralCanvas.clientWidth, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (spiralCanvas.width !== Math.round(W * dpr)) { spiralCanvas.width = Math.round(W * dpr); spiralCanvas.height = Math.round(W * dpr); }
+    const Omega = 0.55, w = mode.m * Omega;
+    const cw = Math.cos(w * t), sw = Math.sin(w * t);
+    const d = img.data, n = divCols.n, p = divCols.p, z = divCols.z;
+    for (let k = 0; k < SPN * SPN; k++) {
+      const q = 4 * k;
+      if (MASK[k]) { d[q] = z[0] * 255; d[q + 1] = z[1] * 255; d[q + 2] = z[2] * 255; d[q + 3] = 255; continue; }
+      let F = PR[k] * cw + PI[k] * sw;
+      F = Math.max(-1, Math.min(1, F / 1.1));
+      const a = Math.abs(F), c = F < 0 ? n : p;
+      d[q] = (z[0] + (c[0] - z[0]) * a) * 255; d[q + 1] = (z[1] + (c[1] - z[1]) * a) * 255; d[q + 2] = (z[2] + (c[2] - z[2]) * a) * 255; d[q + 3] = 255;
+    }
+    octx.putImageData(img, 0, 0);
+    const S = spiralCanvas.width;
+    sctx.imageSmoothingEnabled = true;
+    sctx.drawImage(off, 0, 0, S, S);
+    const cx = S / 2, cy = S / 2, rs = S * XMIN / XMAX / 2 * 0.9, ang = -Omega * t;
+    sctx.save(); sctx.translate(cx, cy); sctx.rotate(ang);
+    sctx.fillStyle = css("--title");
+    sctx.beginPath();
+    if (mode.l === 1) {
+      sctx.arc(0, 0, rs * 0.75, 0, 2 * Math.PI); sctx.fill();
+      sctx.strokeStyle = css("--bulge"); sctx.lineWidth = Math.max(2, S / 160);
+      sctx.beginPath(); sctx.moveTo(-rs * 0.6, 0); sctx.lineTo(rs * 1.1, 0); sctx.stroke();
+    } else if (mode.l === 2) {
+      sctx.ellipse(0, 0, rs, rs * 0.53, 0, 0, 2 * Math.PI); sctx.fill();
+    } else {
+      sctx.ellipse(-rs * 0.15, 0, rs * 0.85, rs * 0.62, 0, 0, 2 * Math.PI); sctx.fill();
+      sctx.beginPath(); sctx.arc(rs * 0.55, 0, rs * 0.42, 0, 2 * Math.PI); sctx.fill();
+    }
+    sctx.restore();
+    spiralDirty = false;
+  }
+
+  // ------------------------------------------------------------ spectrum
+  function d2(l, m) { // |d^l_{m0}(pi/2)|^2
+    if ((l + m) % 2) return 0;
+    const Plm0 = dfact(l + m - 1) / dfact(l - m);
+    return fact(l - m) / fact(l + m) * Plm0 * Plm0;
+  }
+  const SER = [{ l: 2, v: "--s1", dx: -16 }, { l: 3, v: "--s2", dx: 0 }, { l: 4, v: "--s3", dx: 16 }];
+  const spec = $("spec"), tip = $("tip");
+  const FLOOR = -120;
+  function krValue() { return Math.pow(10, parseFloat($("kr").value)); }
+  function krFromNucleus() { // hbar*Omega = 0.4 MeV
+    const R0 = 1.2 * state.A ** (1 / 3), kr = 0.4 / HBARC * R0;
+    $("kr").value = Math.log10(kr); $("kro").textContent = fmt(kr, 3);
+  }
+  $("kr").addEventListener("input", () => { $("kro").textContent = fmt(krValue(), 3); drawSpectrum(); texLater(); });
+  $("krNuc").addEventListener("click", () => { krFromNucleus(); drawSpectrum(); texLater(); });
+  $("krAnt").addEventListener("click", () => { $("kr").value = Math.log10(0.5); $("kro").textContent = "0.500"; drawSpectrum(); texLater(); });
+
+  function spectrumLines() {
+    const x = krValue(), R0 = current.R0, lines = [];
+    for (const s of SER) {
+      const l = s.l, Ml = current.M[l] / (state.Z * R0 ** l);
+      const C = 2 * (l + 1) / (l * dfact(2 * l + 1) ** 2);
+      for (let m = 1; m <= 4; m++) {
+        const w = d2(l, m);
+        if (m > l || w === 0 || Math.abs(Ml) < 1e-12) continue;
+        const kx = (m * x) ** (2 * l + 2);
+        lines.push({ l, m, s, w, Ml, kx, C, P: C * kx * w * Ml * Ml });
+      }
+    }
+    const Pmax = Math.max(1e-300, ...lines.map((q) => q.P));
+    lines.forEach((q) => { q.dB = 10 * Math.log10(q.P / Pmax); });
+    return lines;
+  }
+  function drawSpectrum() {
+    if (!current) return;
+    const lines = spectrumLines();
+    const W = 540, H = 320, L = 58, Rm = 20, T = 18, B = 46;
+    const xs = (m) => L + (m - 0.5) / 4 * (W - L - Rm);
+    const ys = (db) => T + (Math.min(0, Math.max(FLOOR, db)) / FLOOR) * (H - T - B);
+    let g = "";
+    for (let db = 0; db >= FLOOR; db -= 20) {
+      g += '<line x1="' + L + '" x2="' + (W - Rm) + '" y1="' + ys(db) + '" y2="' + ys(db) + '" stroke="' + css("--line") + '" stroke-width="1"/>';
+      g += '<text x="' + (L - 8) + '" y="' + (ys(db) + 4) + '" text-anchor="end" font-size="12">' + db + "</text>";
+    }
+    g += '<text x="14" y="' + ((T + H - B) / 2) + '" font-size="12" transform="rotate(-90 14 ' + ((T + H - B) / 2) + ')" text-anchor="middle">relative power (dB)</text>';
+    for (let m = 1; m <= 4; m++) g += '<text x="' + xs(m) + '" y="' + (H - B + 20) + '" text-anchor="middle" font-size="13" class="ink">' + (m === 1 ? "" : m) + "Ω</text>";
+    g += '<text x="' + ((L + W - Rm) / 2) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="12">line frequency ω = mΩ</text>';
+    if (!lines.length) g += '<text x="' + ((L + W - Rm) / 2) + '" y="' + (H / 2 - 10) + '" text-anchor="middle" font-size="14" class="ink">A spinning sphere emits no lines.</text>';
+    lines.forEach((q, k) => {
+      const X = xs(q.m) + q.s.dx, Yv = ys(q.dB), col = css(q.s.v);
+      g += '<line x1="' + X + '" x2="' + X + '" y1="' + (H - B) + '" y2="' + Yv + '" stroke="' + col + '" stroke-width="2" stroke-linecap="round"/>';
+      g += '<circle cx="' + X + '" cy="' + Yv + '" r="5.5" fill="' + col + '" stroke="' + css("--panel") + '" stroke-width="2"/>';
+      g += '<circle data-k="' + k + '" cx="' + X + '" cy="' + Yv + '" r="14" fill="transparent" style="cursor:pointer"/>';
+      if (q.dB > -0.01) g += '<text x="' + (X + 10) + '" y="' + (Yv + 4) + '" font-size="12" class="ink">strongest</text>';
+    });
+    g += '<line x1="' + L + '" x2="' + (W - Rm) + '" y1="' + (H - B) + '" y2="' + (H - B) + '" stroke="' + css("--faint") + '" stroke-width="1"/>';
+    spec.innerHTML = g;
+    spec.querySelectorAll("circle[data-k]").forEach((c) => {
+      const q = lines[+c.dataset.k];
+      c.addEventListener("pointerenter", (e) => showTip(e, "<b>E" + q.l + " line at " + (q.m === 1 ? "" : q.m) + "Ω</b><br>" + fmt(q.dB, 1) + " dB relative to the strongest<br>Wigner weight |d<sup>" + q.l + "</sup><sub>" + q.m + "0</sub>|² = " + fmt(q.w, 4)));
+      c.addEventListener("pointermove", moveTip); c.addEventListener("pointerleave", hideTip);
+    });
+    $("lineBody").innerHTML = lines.length ? lines.map((q) =>
+      "<tr><td>E" + q.l + " at " + (q.m === 1 ? "" : q.m) + "Ω</td><td class=\"num\">" + q.m + "</td><td class=\"num\">" + q.l + "</td><td class=\"num\">" + fmt(q.w, 4) +
+      "</td><td class=\"num\">" + sciH(Math.abs(q.Ml), 3) + "</td><td class=\"num\">" + sciH(q.kx, 3) + "</td><td class=\"num\">" + sciH(q.C, 3) +
+      "</td><td class=\"num\">" + fmt(q.dB, 1) + " dB</td></tr>").join("")
+      : '<tr><td colspan="8" class="missing">No lines: all multipole moments are zero.</td></tr>';
+  }
+  function radTex() {
+    const r = current, x = krValue(), hO = x * HBARC / r.R0, Eg = 2 * hO, k = Eg / HBARC, q = r.Q0;
+    const head = R`\mathcal M_{\ell m}(t)&=e^{-im\Omega t}\,\mathcal M_{\ell m}(0)\ \Rightarrow\ \omega=m\,\Omega,\qquad |\mathcal M_{\ell m}|^2=\big|d^{\,\ell}_{m0}(\tfrac\pi2)\big|^2\,|\mathcal M^{\rm body}_{\ell0}|^2\ \ (\text{spin}\perp\text{symmetry axis})\\
+      P_{\ell m}&=\frac{\ell+1}{2\ell\,[(2\ell+1)!!]^2}\,\frac{\omega\,k^{2\ell+1}}{\epsilon_0}\,|\mathcal M_{\ell m}(\omega)|^2\ \ \propto\ \ (kR_0)^{2\ell+2}\\
+      kR_0&=${fmt(x, 4)}\ \text{at }\omega=\Omega\ \ \Rightarrow\ \ \hbar\Omega=kR_0\,\frac{\hbar c}{R_0}=${fmt(x, 4)}\times\frac{197.33\ \text{MeV fm}}{${fmt(r.R0, 3)}\ \text{fm}}=${fmt(hO * 1000, 1)}\ \text{keV}\\`;
+    if (Math.abs(q) < 1e-6) return R`\[\begin{aligned}${head}\text{E2 line: }&\ Q_0=0,\ \text{so no E2 radiation.}\end{aligned}\]`;
+    const lam = q * q * E2 * k ** 5 / (160 * HBAR), P = Eg * MEVJ * lam;
+    return R`\[\begin{aligned}${head}
+      \text{E2 line at }2\Omega:\ \ \hbar\omega&=${fmt(Eg * 1000, 1)}\ \text{keV},\qquad P=\frac{Q_0^2\,\omega^6}{640\pi\epsilon_0c^5}=${sciT(P, 3)}\ \text{W},\qquad \tau=\frac{\hbar\omega}{P}=${sciT(1 / lam, 3)}\ \text{s}
+    \end{aligned}\]`;
+  }
+  function showTip(e, html) { tip.innerHTML = html; tip.hidden = false; moveTip(e); }
+  function moveTip(e) {
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = e.clientX + 14, y = e.clientY + 14;
+    if (x + w > window.innerWidth - 8) x = e.clientX - w - 14;
+    if (y + h > window.innerHeight - 8) y = e.clientY - h - 14;
+    tip.style.left = x + "px"; tip.style.top = y + "px";
+  }
+  function hideTip() { tip.hidden = true; }
+
+  // ------------------------------------------------------------ 152Dy: raw data (ENSDF via IAEA LiveChart, retrieved 2026-09-30)
+  // cleaned band: [initial spin I, E_gamma keV, level half-life fs or null, initial level keV, E_gamma uncertainty keV or null]
+  const SD = [[26,602.4,null,11245.4,0.1],[28,647.5,null,11892.9,0.1],[30,692.7,30,12585.6,0.1],[32,738.1,22,13323.7,0.1],[34,784.0,16,14107.7,0.1],[36,829.9,12,14937.6,0.1],[38,876.4,9.3,15814.1,0.1],[40,923.2,7.1,16737.3,0.1],[42,970.2,5.5,17707.5,0.1],[44,1017.4,4.4,18724.9,0.1],[46,1064.9,3.5,19789.8,0.1],[48,1112.7,2.8,20902.5,0.1],[50,1160.5,2.3,22063.0,0.1],[52,1208.6,1.8,23271.6,0.1],[54,1256.6,1.5,24528.2,0.1],[56,1304.8,1.2,25833.0,0.1],[58,1352.9,1.0,27185.9,0.1],[60,1401.3,0.90,28587.2,0.1],[62,1449.6,0.69,30036.8,0.2],[64,1497.8,null,31534.6,0.3],[66,1545.6,null,33080.2,0.5],[68,1580.0,null,34660.2,null]];
+  // raw gammas.csv rows: start_E, start_jp, end_E, end_jp, energy, unc_en, multipolarity, b_e2, tot_conv_coeff, verdict
+  const RAWG = [
+    ["11245.4","(26+)","10643","(24+)","602.4","0.1","","","","keep|in band, ΔI = 2"],
+    ["11245.4","(26+)","7881.9","27-","3364","4","","","","drop|leaves the band"],
+    ["11245.4","(26+)","7661.3","25-","3585","4","","","","drop|leaves the band"],
+    ["11892.9","(28+)","11245.4","(26+)","647.5","0.1","","","","keep|in band, ΔI = 2"],
+    ["11892.9","(28+)","9180","(26+:30+)","2713","4","","","","drop|leaves the band"],
+    ["11892.9","(28+)","8996.2","29+","2895","4","","","","drop|leaves the band"],
+    ["11892.9","(28+)","8848.8","28+","3044","4","","","","drop|leaves the band"],
+    ["11892.9","(28+)","7881.9","27-","4011","2","D","","","drop|leaves the band"],
+    ["12585.6","(30+)","11892.9","(28+)","692.7","0.1","[E2]","2440","0.0068","keep|b_e2 is evaluated; we recompute it"],
+    ["⋯","","","","","","","","","|more band rows (32ħ … 60ħ, 64ħ … 68ħ), same pattern"],
+    ["16737.3","(40+)","15814.1","(38+)","923.2","0.1","[E2]","2460","0.0036","keep|in band"],
+    ["30036.8","(62+)","28587.2","(60+)","1449.6","0.2","[E2]","2660","0.00151","keep|in band"],
+  ];
+  const RAWL = [
+    ["11245.4","(26+)","","","","","keep|no lifetime: used for frequencies only"],
+    ["12585.6","(30+)","30","","fs","0.00000000000003","keep|T½ = 30 fs = 3.0 × 10⁻¹⁴ s"],
+    ["16737.3","(40+)","7.1","","fs","0.0000000000000071","keep|T½ = 7.1 fs"],
+    ["30036.8","(62+)","0.69","","fs","6.9e-16","keep|T½ = 0.69 fs"],
+  ];
+  function rawRows(rows) {
+    return rows.map((r) => {
+      const [v, why] = r[r.length - 1].split("|");
+      const gap = r[0] === "⋯";
+      const cells = r.slice(0, -1).map((c) => (gap ? '<td class="q">' + c + "</td>" : c === "" ? '<td class="blank"></td>' : "<td>" + c + "</td>")).join("");
+      const tag = v ? '<span class="pill ' + v + '">' + (v === "keep" ? "kept" : "dropped") + "</span> " : "";
+      return "<tr><td" + (gap ? ' class="q"' : "") + ">" + tag + why + "</td>" + cells + "</tr>";
+    }).join("");
+  }
+  $("rawG").innerHTML = rawRows(RAWG);
+  $("rawL").innerHTML = rawRows(RAWL);
+
+  const rowsSD = SD.map(([I, E, T, lev, unc], i) => {
+    const r = { I, E, T, lev, unc, hw: E / 2 };
+    r.Om = (E / 2000) / HBAR; r.f = r.Om / (2 * Math.PI);
+    r.gap = i < SD.length - 1 ? SD[i + 1][1] - E : null;
+    r.k = E / 1000 / HBARC;
+    r.cg2 = 3 * I * (I - 1) / (2 * (2 * I - 1) * (2 * I + 1));
+    if (T != null) {
+      r.tau = T / Math.LN2; r.lam = 1 / (r.tau * 1e-15);
+      r.hwJ = E / 1000 * MEVJ; r.P = r.hwJ * r.lam;
+      r.q = Math.sqrt(160 * HBAR * r.lam / (E2 * r.k ** 5));
+      r.qrot = r.q * Math.sqrt(0.375 / r.cg2);
+    }
+    return r;
+  });
+  const gaps = rowsSD.filter((r) => r.gap != null).map((r) => r.gap);
+  const meanGap = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+  const Jmeas = 4 / (meanGap / 1000);
+  const nI = rowsSD.length, mI = rowsSD.reduce((a, r) => a + r.I, 0) / nI, mE = rowsSD.reduce((a, r) => a + r.E, 0) / nI;
+  const slope = rowsSD.reduce((a, r) => a + (r.I - mI) * (r.E - mE), 0) / rowsSD.reduce((a, r) => a + (r.I - mI) ** 2, 0) / 1000;
+  const Jfit = 2 / slope;
+  const withT = rowsSD.filter((r) => r.q);
+  const Q0m = withT.reduce((a, r) => a + r.q, 0) / withT.length / 100;
+  const Q0s = Math.sqrt(withT.reduce((a, r) => a + (r.q / 100 - Q0m) ** 2, 0) / withT.length);
+  const Q0rot = withT.reduce((a, r) => a + r.qrot, 0) / withT.length / 100;
+  const Zd = 66, Ad = 152, R0d = 1.2 * Ad ** (1 / 3);
+  const aAx = bisect((a) => 0.4 * Zd * (a * a - R0d ** 3 / a) - Q0m * 100, R0d, 3 * R0d);
+  const bAx = Math.sqrt(R0d ** 3 / aAx);
+  const Jrig = 0.2 * Ad * AMU * (aAx * aAx + bAx * bAx) / HBARC ** 2;
+  const Jsph = 0.4 * Ad * AMU * R0d * R0d / HBARC ** 2;
+  const fl = {};
+  for (const l of [0, 2, 4, 6]) fl[l] = trap((i) => 2 * Math.PI * ST[i] * Y(l, CT[i]) / Math.sqrt(CT[i] ** 2 / aAx ** 2 + ST[i] ** 2 / bAx ** 2) / R0d);
+  const cSph = fl[0] / Math.sqrt(4 * Math.PI), beta = (l) => fl[l] / cSph;
+
+  const SAMPLE = new Set([26, 30, 40, 50, 60, 68]);
+  const miss = '<td class="num missing">–</td>';
+  function bandTable(id, cols) {
+    $(id).innerHTML = rowsSD.map((r) => '<tr data-i="' + r.I + '"' + (SAMPLE.has(r.I) ? "" : ' class="extra"') + "><td>" + r.I + "ħ → " + (r.I - 2) + "ħ</td>" +
+      cols.map((c) => { const v = c(r); return v == null ? miss : '<td class="num">' + v + "</td>"; }).join("") + "</tr>").join("");
+  }
+  bandTable("t2", [(r) => fmt(r.lev, 1), (r) => fmt(r.E, 1), (r) => (r.unc == null ? null : fmt(r.unc, 1)), (r) => (r.T == null ? null : String(r.T))]);
+  bandTable("t3", [(r) => fmt(r.E, 1), (r) => (r.gap == null ? null : fmt(r.gap, 1)), (r) => fmt(r.hw, 1), (r) => sciH(r.Om, 3), (r) => sciH(r.f, 3)]);
+  bandTable("t4", [(r) => (r.T == null ? null : String(r.T)), (r) => (r.T == null ? null : fmt(r.tau, 3)), (r) => (r.T == null ? null : sciH(r.lam, 3)), (r) => (r.T == null ? null : sciH(r.hwJ, 4)), (r) => (r.T == null ? null : fmt(r.P, 1))]);
+  bandTable("t5", [(r) => sciH(r.k, 4), (r) => (r.q ? fmt(r.q, 0) : null), (r) => (r.q ? fmt(r.q / 100, 2) : null), (r) => fmt(r.cg2, 4), (r) => (r.q ? fmt(r.qrot / 100, 2) : null)]);
+  $("s3").innerHTML = "<b>Mean spacing</b> " + fmt(meanGap, 1) + " keV from " + gaps.length + " gaps (range " + fmt(Math.min(...gaps), 1) + "–" + fmt(Math.max(...gaps), 1) + " keV; the top gap is least certain) → <b>𝒥 = 4ħ²/ΔE<sub>γ</sub> = " + fmt(Jmeas, 1) +
+    " ħ²/MeV</b>. A least-squares line through E<sub>γ</sub> vs I has slope 2ħ²/𝒥, giving " + fmt(Jfit, 1) + ". A rigid sphere of 152 nucleons would give only " + fmt(Jsph, 1) + ".";
+  $("s5").innerHTML = "<b>Q<sub>0</sub> = " + fmt(Q0m, 2) + " ± " + fmt(Q0s, 2) + " e b</b> (mean ± spread over " + withT.length + " levels). With the quantum-rotor factor: " + fmt(Q0rot, 2) +
+    " e b, about 1% higher. The original 1987 measurement was 19 ± 3 e b.";
+
+  $("allRows").addEventListener("click", (e) => {
+    const on = $("dy").classList.toggle("showall");
+    e.currentTarget.textContent = on ? "Show 6 sample levels" : "Show all 22 levels";
+    e.currentTarget.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+
+  // worked example
+  const sel = $("lvlSel");
+  sel.innerHTML = rowsSD.map((r) => '<option value="' + r.I + '">' + r.I + "ħ → " + (r.I - 2) + "ħ (" + fmt(r.E, 1) + " keV)" + (r.T == null ? ", no lifetime" : "") + "</option>").join("");
+  function workedTex(r) {
+    const Emev = r.E / 1000, hO = Emev / 2;
+    let t = R`\[\begin{aligned}
+      &\textbf{data:}\ \ I=${r.I}\hbar\to${r.I - 2}\hbar,\quad E_\gamma=${fmt(r.E, 1)}\ \text{keV}` + (r.T != null ? R`,\quad T_{1/2}=${r.T}\ \text{fs}` : R`,\quad T_{1/2}\ \text{not measured}`) + R`\\[3pt]
+      &\textbf{rotation:}\ \ \hbar\Omega\simeq\tfrac12E_\gamma=${fmt(hO * 1000, 1)}\ \text{keV},\quad \Omega=\frac{${fmt(hO, 4)}\ \text{MeV}}{6.582\times10^{-22}\ \text{MeV s}}=${sciT(r.Om, 3)}\ \text{s}^{-1}\\
+      &\phantom{\textbf{rotation:}}\ \ f_{\rm rot}=\frac{\Omega}{2\pi}=${sciT(r.f, 3)}\ \text{revolutions per second}`;
+    if (r.T == null) return t + R`\\ &\text{No lifetime for this level, so it enters the frequency analysis (Step 3) only.}\end{aligned}\]`;
+    const qSI = r.q * QE * 1e-30, w = Emev / HBAR;
+    const Pchk = qSI ** 2 * w ** 6 / (640 * Math.PI * EPS0 * C ** 5);
+    return t + R`\\
+      &\textbf{lifetime:}\ \ \tau=\frac{T_{1/2}}{\ln2}=\frac{${r.T}\ \text{fs}}{0.6931}=${fmt(r.tau, 3)}\ \text{fs},\qquad \lambda=\frac1\tau=${sciT(r.lam, 3)}\ \text{s}^{-1}\\
+      &\textbf{power:}\ \ P=\hbar\omega\,\lambda=(${fmt(Emev, 4)}\ \text{MeV})(1.602\times10^{-13}\ \text{J/MeV})(${sciT(r.lam, 3)}\ \text{s}^{-1})=${fmt(r.P, 1)}\ \text{W}\\
+      &\textbf{wavenumber:}\ \ k=\frac{E_\gamma}{\hbar c}=\frac{${fmt(Emev, 4)}\ \text{MeV}}{197.33\ \text{MeV fm}}=${sciT(r.k, 4)}\ \text{fm}^{-1}\qquad(kR_0=${fmt(r.k * R0d, 4)}\ll1)\\
+      &\textbf{invert:}\ \ Q_0=\sqrt{\frac{160\,\hbar\lambda}{1.440\,k^5}}=\sqrt{\frac{160\,(6.582\times10^{-22})(${sciT(r.lam, 3)})}{1.440\,(${sciT(r.k, 4)})^5}}\ \text{fm}^2=${fmt(r.q, 0)}\ e\,\text{fm}^2=${fmt(r.q / 100, 2)}\ e\,\text{b}\\
+      &\textbf{SI check:}\ \ \frac{Q_0^2\,\omega^6}{640\pi\epsilon_0c^5}=\frac{(${sciT(qSI, 3)}\ \text{C m}^2)^2\,(${sciT(w, 3)}\ \text{s}^{-1})^6}{640\pi\,(8.854\times10^{-12})\,(2.998\times10^{8})^5}=${fmt(Pchk, 1)}\ \text{W}\ \checkmark\\
+      &\textbf{quantum rotor:}\ \ \langle I0\,20|I{-}2\,0\rangle^2=\frac{3I(I-1)}{2(2I-1)(2I+1)}=${fmt(r.cg2, 4)}\ \Rightarrow\ Q_0^{\rm rot}=Q_0\sqrt{\frac{3/8}{${fmt(r.cg2, 4)}}}=${fmt(r.qrot / 100, 2)}\ e\,\text{b}
+    \end{aligned}\]`;
+  }
+  function selectLevel(I) {
+    sel.value = I;
+    document.querySelectorAll("#dy tr[data-i]").forEach((tr) => tr.classList.toggle("sel", +tr.dataset.i === I));
+    setTex($("worked"), workedTex(rowsSD.find((r) => r.I === I)));
+  }
+  sel.addEventListener("change", () => selectLevel(+sel.value));
+  document.querySelectorAll("#dy tr[data-i]").forEach((tr) => tr.addEventListener("click", () => selectLevel(+tr.dataset.i)));
+
+  setTex($("eqStep6"), R`\[\begin{aligned}
+    \bar Q_0&=${fmt(Q0m, 2)}\ e\,\text{b}=${fmt(Q0m * 100, 0)}\ e\,\text{fm}^2,\qquad R_0=1.2\times152^{1/3}\ \text{fm}=${fmt(R0d, 3)}\ \text{fm},\qquad Z=66\\
+    Q_0&=\tfrac25\,Ze\,(a^2-b^2),\quad ab^2=R_0^3\ \ \Rightarrow\ \ \tfrac25(66)\Big(a^2-\frac{${fmt(R0d ** 3, 1)}}{a}\Big)=${fmt(Q0m * 100, 0)}\ \text{fm}^2\\
+    &\Rightarrow\ \ a=${fmt(aAx, 2)}\ \text{fm},\quad b=\sqrt{R_0^3/a}=${fmt(bAx, 2)}\ \text{fm},\quad a/b=${fmt(aAx / bAx, 2)}\\
+    \frac{R(\theta)}{R_0}&=\frac1{R_0}\Big(\frac{\cos^2\theta}{a^2}+\frac{\sin^2\theta}{b^2}\Big)^{-1/2}=c\Big[1+\sum_\ell\beta_\ell Y_{\ell0}(\theta)\Big],\qquad \beta_\ell=\frac1c\oint\frac{R}{R_0}\,Y_{\ell0}\,d\Omega\\
+    &\Rightarrow\ \ \beta_2=${fmt(beta(2), 3)},\quad \beta_4=${fmt(beta(4), 3)},\quad \beta_6=${fmt(beta(6), 3)}\qquad(\text{ordinary deformed nuclei: }\beta_2\approx0.2\text{–}0.3)\\
+    \mathcal J_{\rm rigid}&=\tfrac15M(a^2+b^2)=\frac{\tfrac15\,(152\times931.5\ \text{MeV})\,(${fmt(aAx * aAx + bAx * bAx, 1)}\ \text{fm}^2)}{(197.33\ \text{MeV fm})^2}=${fmt(Jrig, 1)}\ \hbar^2/\text{MeV}\\
+    \text{measured (Step 3):}\ \ \mathcal J&=\frac{4\hbar^2}{\overline{\Delta E_\gamma}}=\frac{4}{${fmt(meanGap / 1000, 4)}\ \text{MeV}}=${fmt(Jmeas, 1)}\ \hbar^2/\text{MeV}
+  \end{aligned}\]`);
+
+  $("tiles").innerHTML = [
+    ["Line spacing → moment of inertia", fmt(Jmeas, 1), "ħ²/MeV", "mean spacing " + fmt(meanGap, 1) + " keV; a rigid sphere would give " + fmt(Jsph, 1), false],
+    ["Lifetimes → intrinsic quadrupole", fmt(Q0m, 1) + " ± " + fmt(Q0s, 1), "e b", "from " + withT.length + " levels, spins 30ħ to 62ħ", false],
+    ["Q₀ → shape (spheroid)", fmt(aAx / bAx, 2) + " : 1", "", "a = " + fmt(aAx, 2) + " fm, b = " + fmt(bAx, 2) + " fm; β₂ = " + fmt(beta(2), 2) + ", β₄ = " + fmt(beta(4), 2), true],
+    ["Check: rigid " + fmt(aAx / bAx, 2) + " : 1 spheroid", fmt(Jrig, 1), "ħ²/MeV", "vs " + fmt(Jmeas, 1) + " measured from the frequencies", true],
+  ].map(([k, v, u, s, hl]) => '<div class="tile' + (hl ? " hl" : "") + '"><span class="k">' + k + '</span><span class="val">' + v + (u ? " <small>" + u + "</small>" : "") + '</span><span class="sub">' + s + "</span></div>").join("");
+
+  function drawComb() {
+    const W = 960, H = 170, L = 20, Rm = 20, base = 128, top = 34;
+    const xs = (e) => L + (e - 560) / (1640 - 560) * (W - L - Rm);
+    let g = "";
+    for (let e = 600; e <= 1600; e += 200) {
+      g += '<line x1="' + xs(e) + '" x2="' + xs(e) + '" y1="' + base + '" y2="' + (base + 5) + '" stroke="' + css("--faint") + '"/>';
+      g += '<text x="' + xs(e) + '" y="' + (base + 20) + '" text-anchor="middle" font-size="12">' + e + "</text>";
+    }
+    g += '<text x="' + (W / 2) + '" y="' + (H - 4) + '" text-anchor="middle" font-size="12">γ-ray energy E<tspan dy="3" font-size="9">γ</tspan><tspan dy="-3"> = ħω (keV)</tspan></text>';
+    g += '<line x1="' + L + '" x2="' + (W - Rm) + '" y1="' + base + '" y2="' + base + '" stroke="' + css("--faint") + '"/>';
+    rowsSD.forEach((r, k) => {
+      const X = xs(r.E);
+      g += '<line x1="' + X + '" x2="' + X + '" y1="' + base + '" y2="' + top + '" stroke="' + css("--s1") + '" stroke-width="2" stroke-linecap="round"/>';
+      g += '<rect data-k="' + k + '" x="' + (X - 9) + '" y="' + (top - 6) + '" width="18" height="' + (base - top + 6) + '" fill="transparent" style="cursor:pointer"/>';
+      if ([26, 40, 60].includes(r.I)) g += '<text x="' + X + '" y="' + (top - 10) + '" text-anchor="middle" font-size="12" class="ink">' + r.I + "ħ→" + (r.I - 2) + "ħ</text>";
+    });
+    const a = rowsSD[7], b = rowsSD[8], yA = 82;
+    g += '<line x1="' + (xs(a.E) + 3) + '" x2="' + (xs(b.E) - 3) + '" y1="' + yA + '" y2="' + yA + '" stroke="' + css("--ink") + '" stroke-width="1"/>';
+    g += '<text x="' + ((xs(a.E) + xs(b.E)) / 2) + '" y="' + (yA - 6) + '" text-anchor="middle" font-size="12" class="ink">' + fmt(b.E - a.E, 0) + " keV</text>";
+    $("comb").innerHTML = g;
+    $("comb").querySelectorAll("rect[data-k]").forEach((el) => {
+      const r = rowsSD[+el.dataset.k];
+      el.addEventListener("pointerenter", (e) => showTip(e, "<b>" + r.I + "ħ → " + (r.I - 2) + "ħ</b><br>E<sub>γ</sub> = " + fmt(r.E, 1) + " keV, ħΩ = " + fmt(r.hw, 0) + " keV<br>" +
+        (r.T != null ? "T<sub>1/2</sub> = " + r.T + " fs → P = " + fmt(r.P, 1) + " W<br>Q<sub>0</sub> = " + fmt(r.q / 100, 2) + " e b" : "no lifetime in ENSDF") + "<br><i>click to follow it through the steps</i>"));
+      el.addEventListener("pointermove", moveTip);
+      el.addEventListener("pointerleave", hideTip);
+      el.addEventListener("click", () => { selectLevel(r.I); $("worked").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" }); });
+    });
+  }
+
+  // ------------------------------------------------------------ 224Ra
+  const RAWRA = [
+    ["gammas.csv","84.372","2+","0+","84.373","E2","99","21.2","—","—","—"],
+    ["gammas.csv","290.352","3-","2+","205.936","E1","","0.0841","—","—","—"],
+    ["gammas.csv","290.352","3-","0+","290.5","[E3]","","1.084","—","—","—"],
+    ["levels.csv","84.372","2+","—","—","—","—","—","0.748","0.000000000019","ns"],
+    ["levels.csv","290.352","3-","—","—","—","—","—","","",""],
+  ];
+  $("rawRa").innerHTML = RAWRA.map((r) => "<tr>" + r.map((c) => (c === "" ? '<td class="blank"></td>' : "<td>" + c + "</td>")).join("") + "</tr>").join("") +
+    '<tr><td>Gaffney et al. 2013</td><td colspan="10" style="text-align:left">Coulomb excitation at CERN-ISOLDE: B(E3; 3⁻ → 0⁺) = 42(3) W.u.</td></tr>';
+  const Zr = 88, Ar = 224, R0r = 1.2 * Ar ** (1 / 3), Era = 84.373, Tra = 0.748e-9, alpha = 21.2;
+  const lamTot = Math.LN2 / Tra, lamG = lamTot / (1 + alpha), kra = Era / 1000 / HBARC;
+  const B2dn = 75 * HBAR * lamG / (4 * Math.PI * E2 * kra ** 5), BW2 = weisskopf(2, Ar), BW3 = weisskopf(3, Ar);
+  const M20 = Math.sqrt(5 * B2dn), b2ra = 4 * Math.PI * M20 / (3 * Zr * R0r ** 2);
+  const B3dn = 42 * BW3, M30 = Math.sqrt(7 * B3dn), b3ra = 4 * Math.PI * M30 / (3 * Zr * R0r ** 3);
+  const ptRows = (rows) => rows.map(([a, b, c]) => "<tr><td>" + a + '</td><td class="val">' + c + "</td><td>" + b + "</td></tr>").join("");
+  $("ptRa").innerHTML = ptRows([
+    ["Total decay rate of the 2⁺ level", R`\(\lambda_{\rm tot}=\ln2/T_{1/2}=0.6931/(0.748\ \text{ns})\)`, sciH(lamTot, 4) + " s⁻¹"],
+    ["γ-ray share of that rate", R`\(\lambda_\gamma=\lambda_{\rm tot}/(1+\alpha)=\lambda_{\rm tot}/22.2\)`, sciH(lamG, 4) + " s⁻¹"],
+    ["Photon wavenumber", R`\(k=E_\gamma/\hbar c=0.084373/197.33\)`, sciH(kra, 4) + " fm⁻¹"],
+    ["E2 strength (down)", R`\(B_\downarrow=\dfrac{75\,\hbar\,\lambda_\gamma}{4\pi\,(1.440)\,k^5}\)`, fmt(B2dn, 0) + " e² fm⁴"],
+    ["In Weisskopf units", R`\(B_W(E2)=\frac{1}{4\pi}(\frac35)^2(1.2A^{1/3})^4=${fmt(BW2, 1)}\ e^2\text{fm}^4\)`, fmt(B2dn / BW2, 1) + " W.u. (ENSDF: 99)"],
+    ["Quadrupole moment", R`\(|\mathcal M_{20}|=\sqrt{B_\uparrow}=\sqrt{5B_\downarrow}\)`, fmt(M20, 1) + " e fm²"],
+    ["Y₂₀ weight", R`\(\beta_2=4\pi|\mathcal M_{20}|/(3ZeR_0^2),\ R_0=1.2(224)^{1/3}=${fmt(R0r, 3)}\ \text{fm}\)`, fmt(b2ra, 3)],
+    ["E3 strength (down)", R`\(42\ \text{W.u.}\times B_W(E3),\ B_W(E3)=\frac{1}{4\pi}(\frac36)^2(1.2A^{1/3})^6=${fmt(BW3, 0)}\ e^2\text{fm}^6\)`, sciH(B3dn, 4) + " e² fm⁶"],
+    ["Octupole moment", R`\(|\mathcal M_{30}|=\sqrt{7B_\downarrow}\)`, fmt(M30, 0) + " e fm³"],
+    ["Y₃₀ weight", R`\(\beta_3=4\pi|\mathcal M_{30}|/(3ZeR_0^3)\)`, fmt(b3ra, 3)],
+  ]);
+
+  // ------------------------------------------------------------ Crab
+  const RAWPSR = [
+    ["1","J0002+6216","0.115364","5.97e-15","keep|"],
+    ["4","J0011+08","2.552870","*","drop|P1 not measured"],
+    ["9","J0024-7204C","0.005757","-4.99e-20","drop|P1 < 0: accelerating in the globular cluster 47 Tuc"],
+    ["279","J0534+2200","0.033392","4.21e-13","keep|the Crab"],
+    ["447","J0835-4510","0.089328","1.25e-13","keep|Vela"],
+  ];
+  $("rawPsr").innerHTML = RAWPSR.map((r) => {
+    const [v, why] = r[4].split("|");
+    return '<tr><td><span class="pill ' + v + '">' + (v === "keep" ? "kept" : "dropped") + "</span> " + why + "</td>" +
+      r.slice(0, 4).map((c) => "<td>" + (c === "*" ? '<span class="pill star">*</span>' : c) + "</td>").join("") + "</tr>";
+  }).join("");
+  $("psrCounts").innerHTML = "<b>Filtering the whole catalogue:</b> 3838 rows → 3781 with P0 → 2825 with P1 → drop 73 with P1 ≤ 0 → <b>2752 pulsars</b> on the P–Ṗ diagram in the slides.";
+  const F0 = 29.946923, F1 = -3.775e-10, F2 = 1.115e-20, Ins = 1e38, Rns = 1e4;
+  const Om = 2 * Math.PI * F0, Omd = 2 * Math.PI * F1, Edot = -Ins * Om * Omd;
+  const mperp = Math.sqrt(6 * Math.PI * C ** 3 * Edot / (MU0 * Om ** 4)), Beq = MU0 * mperp / (4 * Math.PI * Rns ** 3);
+  const nbr = F0 * F2 / F1 ** 2, tauc = (1 / F0) / (2 * (-F1 / F0 ** 2)) / 3.156e7;
+  $("ptCrab").innerHTML = ptRows([
+    ["Spin angular frequency", R`\(\Omega=2\pi F_0=2\pi(29.946923\ \text{Hz})\)`, fmt(Om, 2) + " s⁻¹"],
+    ["Spin-down rate", R`\(\dot\Omega=2\pi F_1\)`, sciH(Omd, 3) + " s⁻²"],
+    ["Consistency with P0, P1", R`\(P=1/F_0,\quad \dot P=-F_1/F_0^2\)`, fmt(1 / F0, 6) + " s, " + sciH(-F1 / F0 ** 2, 3)],
+    ["Rotational energy lost per second", R`\(\dot E=I\,\Omega\,|\dot\Omega|,\ \ I=10^{38}\ \text{kg m}^2\)`, sciH(Edot, 3) + " W = " + sciH(Edot / 3.828e26, 2) + " L☉"],
+    ["Magnetic moment (× sin α)", R`\(m\sin\alpha=\sqrt{6\pi c^3\dot E/(\mu_0\Omega^4)}\)`, sciH(mperp, 3) + " A m²"],
+    ["Equatorial surface field", R`\(B_{\rm eq}=\mu_0 m/(4\pi R^3),\ \ R=10\ \text{km}\)`, sciH(Beq, 3) + " T = " + sciH(Beq * 1e4, 3) + " G (catalogue: 3.79 × 10¹² G)"],
+    ["Braking index", R`\(n=F_0F_2/F_1^2\ \ (\text{dipole }3,\ \text{quadrupole }5)\)`, fmt(nbr, 2) + " (2.50 between glitches, Lyne et al. 2015)"],
+    ["Characteristic age", R`\(\tau_c=P/(2\dot P)\)`, fmt(tauc, 0) + " yr (supernova seen in 1054)"],
+  ]);
+
+  // ------------------------------------------------------------ run
+  try { init3D(); } catch (err) {
+    renderer = null;
+    const fb = document.createElement("p"); fb.className = "fallback";
+    fb.textContent = "3D view unavailable in this browser (WebGL is off). The readouts still update.";
+    view.insertBefore(fb, view.firstChild);
+  }
+  readDiv();
+  setupSpiral(); markModes();
+  loadPreset(PRESETS[3]);
+  drawComb();
+  selectLevel(40);
+  $("loadDy").addEventListener("click", () => { loadPreset(PRESETS[3]); $("shape").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" }); });
+  $("loadRa").addEventListener("click", () => { loadPreset(PRESETS[2]); $("shape").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" }); });
+
+  const spinBtn = $("spinBtn");
+  function syncSpinBtn() { spinBtn.textContent = state.spin ? "Pause spin" : "Spin"; spinBtn.setAttribute("aria-pressed", state.spin ? "true" : "false"); }
+  spinBtn.addEventListener("click", () => { state.spin = !state.spin; syncSpinBtn(); });
+  syncSpinBtn();
+
+  const retheme = () => { readDiv(); update(); drawComb(); };
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  if (mq.addEventListener) mq.addEventListener("change", retheme);
+  new MutationObserver(retheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  let tAnim = 0, last = performance.now(), rot = 0;
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (state.spin) { tAnim += dt; rot += dt * 0.55; }
+    if (renderer) {
+      bodyGroup.rotation.y = rot;
+      const c = camState;
+      camera.position.set(c.dist * Math.cos(c.el) * Math.sin(c.az), c.dist * Math.sin(c.el), c.dist * Math.cos(c.el) * Math.cos(c.az));
+      camera.lookAt(0, 0, 0);
+      renderer.render(scene, camera);
+    }
+    if (state.spin || spiralDirty) drawSpiral(tAnim);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [["\\(", "\\)"]], displayMath: [["\\[", "\\]"]] },
+  svg: { fontCache: "global" },
+  options: { enableMenu: false },
+  startup: {
+    typeset: false,
+    ready: function () {
+      MathJax.startup.defaultReady();
+      MathJax.startup.promise.then(function () { if (window.__onMathJax) window.__onMathJax(); });
+    }
+  }
+};
+</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
+
+</body>
+</html>
